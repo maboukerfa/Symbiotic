@@ -1,0 +1,22 @@
+# Everything the image builds for itself.
+node_modules
+.next
+*.tsbuildinfo
+
+# Per-machine state. The container keeps its notes in a volume.
+data
+
+# Secrets: the key would otherwise be baked into an image layer. Creator mode's
+# environment is passed in at run time instead — see docker-compose.yml.
+.env
+.env.local
+
+.git
+.gitignore
+.claude
+.DS_Store
+
+Dockerfile
+.dockerignore
+docker-compose.yml
+README.md

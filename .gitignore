@@ -1,0 +1,25 @@
+# dependencies
+node_modules
+
+# next.js
+.next
+next-env.d.ts
+
+# typescript
+*.tsbuildinfo
+
+# local data — the SQLite notes database is per-machine state
+data
+
+# local env; .env.example is committed
+.env
+.env.local
+
+# browser-automation scratch — page snapshots and console logs, per-session
+.playwright-mcp
+
+# agent scratch — task snapshots and event logs, per-session
+.reasonix
+
+# os
+.DS_Store

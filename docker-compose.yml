@@ -1,0 +1,38 @@
+# The directory is named `plugins`, which is not what this stack is.
+name: symbiotic
+
+services:
+  harness:
+    build: .
+    image: symbiotic
+    ports:
+      - "3000:3000"
+    environment:
+      # Pinned here rather than left to .env, whose paths are relative to a
+      # checkout. `environment` wins over `env_file`, so a local .env can set
+      # the model keys without also pointing the app outside the container.
+      DATABASE_PATH: /app/data/symbiotic.db
+      PLUGIN_DIR: /app/plugins
+      # A bind mount does not deliver inotify events on macOS or Windows, and
+      # the watcher over that mount is what makes an edit on the host reload
+      # the plugin in the browser. Drop this on Linux.
+      CHOKIDAR_USEPOLLING: "1"
+    env_file:
+      # Creator mode's LLM_* keys. Optional — without them the feature
+      # reports itself unavailable and nothing else changes.
+      - path: .env
+        required: false
+    volumes:
+      # Plugin source stays what it is outside Docker: ordinary files, in your
+      # own editor. The image ships the examples, and this mount replaces them.
+      # The mount also decides who the server runs as — the entrypoint adopts
+      # whoever owns this directory, so the app can write back to it on a host
+      # whose uid is not the image's. Set `user:` here to override that.
+      - ./plugins:/app/plugins
+      # A named volume rather than a bind mount: SQLite in WAL mode depends on
+      # file locking, which is the part virtualised bind mounts get wrong.
+      - harness-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  harness-data:

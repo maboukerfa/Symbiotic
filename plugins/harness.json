@@ -1,0 +1,19 @@
+{
+  "entries": {
+    "clock": {
+      "disabled": false
+    },
+    "mention": {
+      "config": {
+        "limit": 4
+      },
+      "disabled": false
+    },
+    "insert-date": {
+      "config": {
+        "format": "relative",
+        "inline": true
+      }
+    }
+  }
+}

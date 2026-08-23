@@ -1,0 +1,47 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "ES2022"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    // The sync server runs straight off TypeScript through Node's type
+    // stripping, so its imports carry the extension Node needs to resolve them.
+    "allowImportingTsExtensions": true,
+    "plugins": [{ "name": "next" }],
+    // `@blocknote/mantine` declares `@blocknote/core` as a dependency rather
+    // than a peer, so pnpm gives it its own copy — a second, nominally distinct
+    // `BlockNoteEditor` declaration. Passing our editor to `BlockNoteView` then
+    // fails on the class's `protected options`, because two separate
+    // declarations are never assignable however wide their type arguments are.
+    //
+    // Mapping the specifier collapses both sides onto one declaration; it
+    // governs resolution inside node_modules' own .d.ts files too, which is
+    // what reaches the copy mantine's bundled `@blocknote/react` would import.
+    // The subpaths are listed one by one because they are export-map entries
+    // rather than real directories — a `@blocknote/core/*` wildcard resolves to
+    // paths that do not exist, and TypeScript then falls back to the second
+    // copy. Their targets are the export map's own, resolved against the root.
+    // CSS subpaths are deliberately absent: they carry no types.
+    "paths": {
+      "@/*": ["./src/*"],
+      "@blocknote/core": ["./node_modules/@blocknote/core"],
+      "@blocknote/core/blocks": ["./node_modules/@blocknote/core/types/src/blocks/index.d.ts"],
+      "@blocknote/core/comments": ["./node_modules/@blocknote/core/types/src/comments/index.d.ts"],
+      "@blocknote/core/extensions": ["./node_modules/@blocknote/core/types/src/extensions/index.d.ts"],
+      "@blocknote/core/locales": ["./node_modules/@blocknote/core/types/src/i18n/index.d.ts"],
+      "@blocknote/core/y": ["./node_modules/@blocknote/core/types/src/y/index.d.ts"],
+      "@blocknote/core/yjs": ["./node_modules/@blocknote/core/types/src/yjs/index.d.ts"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules", "plugins"]
+}

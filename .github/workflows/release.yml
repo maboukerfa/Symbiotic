@@ -1,0 +1,80 @@
+# Builds the image and pushes it to Docker Hub.
+#
+# Fires on `v*` tags, which covers both ways a release gets cut: pushing the tag
+# by hand, and publishing a GitHub Release that creates the tag for you — the
+# second raises the same push event as the first.
+#
+# Two repository settings are required, under Settings → Secrets and variables
+# → Actions:
+#   · variable DOCKERHUB_USERNAME — the Docker Hub account, which is also half
+#     the image name. A variable rather than a secret so the image stays legible
+#     in the logs; as a secret it is masked to `***/symbiotic` there, and the
+#     account name is public in the image anyway.
+#   · secret DOCKERHUB_TOKEN — an access token from Docker Hub with Read/Write
+#     scope, not the account password.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+# Nothing here writes back to the repository. The only credential that matters
+# is the Docker Hub token, and it does not come from GITHUB_TOKEN.
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      # The tag is the only input this workflow has, and the semver patterns
+      # below need all three parts of it — `v0.1` matches none of them and
+      # would leave the push with no tags at all, twenty emulated minutes from
+      # now. Cheaper to find out here, before anything is built.
+      - name: Check the tag carries a full version
+        run: |
+          case "$GITHUB_REF_NAME" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::Tag $GITHUB_REF_NAME is not a full version — three parts, v0.1.0 rather than v0.1." >&2
+               exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+
+      # arm64 is emulated, which is what makes this job slow: the Next build
+      # runs once per platform, one of those times under QEMU. Worth it — the
+      # image then runs on Apple Silicon and on ARM servers without a rebuild.
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # v0.1.0 becomes 0.1.0, 0.1, and latest. `latest` comes from the action's
+      # default `latest=auto` flavor, which skips prereleases: v0.2.0-rc.1
+      # publishes under its own version only, and does not move `latest`.
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ vars.DOCKERHUB_USERNAME }}/symbiotic
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Buildx attaches a provenance attestation by default, and Docker Hub
+          # renders that as a phantom `unknown/unknown` platform on the tag page.
+          provenance: false
+          # Scoped per ref, so the first tag build after a change to main
+          # inherits main's cache and later ones inherit their own.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

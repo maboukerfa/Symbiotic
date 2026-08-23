@@ -29,7 +29,10 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 
 # ── build ───────────────────────────────────────────────────────────────────
 FROM deps AS build
-COPY tsconfig.json next.config.ts next-env.d.ts ./
+# next-env.d.ts is deliberately absent: it is generated, git-ignored, and
+# `next build` writes it here anyway. Copying it made the build depend on a
+# file only a machine that had already run Next would have.
+COPY tsconfig.json next.config.ts ./
 COPY src ./src
 COPY server ./server
 # The webpack cache is half a gigabyte, and means nothing to a server that will
